@@ -1,6 +1,7 @@
 """An example of the secure aggregation protocol for federated learning."""
 import argparse
 import sys
+import os
 
 import tensorflow as tf
 
@@ -9,7 +10,6 @@ from tf_encrypted.keras.datasets import *  # noqa:F403,F401
 from tf_encrypted.protocol import ABY3  # noqa:F403,F401
 from tf_encrypted.protocol import Pond  # noqa:F403,F401
 from tf_encrypted.protocol import SecureNN  # noqa:F403,F401
-
 
 class ModelOwner:
     """Contains code meant to be executed by some `ModelOwner` Player.
@@ -237,17 +237,41 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # import all models
-    sys.path.append("../../")
+
+    sys.path.append("../../") # 这个似乎没用
+
+    # 1.先定义当前脚本的绝对路径变量
+    current_script_path = os.path.abspath(__file__)  # 这一行是关键，不能遗漏
+    print(current_script_path)
+    # 2.从脚本路径向上退3级，得到项目根目录（models所在目录）
+    project_root = os.path.abspath(os.path.join(current_script_path, "../../../"))
+    # 3.将根目录添加到模块搜索路径
+    sys.path.append(project_root)
+
+    print("当前Python模块搜索路径:")
+    for path in sys.path:
+        print(path)
+
     from models import *  # noqa:F403,F401
 
     # set tfe config
     if args.config != "local":
-        # config file was specified
+        # 网络环境
         config_file = args.config
+
+        # config.json :该文件将参与方的名称映射到它们的网络端点。
+        # 1. 获取当前脚本所在目录的绝对路径
+        script_dir = os.path.dirname(os.path.abspath(__file__))  # 这会得到 federated-learning 目录的绝对路径
+        # 2. 拼接 config.json 的绝对路径（因文件在同目录，直接拼接文件名即可）
+        config_file = os.path.join(script_dir, "config.json")
+
+        #  读取json文件网络配置
         config = tfe.RemoteConfig.load(config_file)
+        # 建立 TF Encrypted 设置中不同 TensorFlow 服务器之间连接
         config.connect_servers()
         tfe.set_config(config)
     else:
+        # 本地模拟
         # Always best practice to preset all players to avoid invalid device errors
         config = tfe.LocalConfig(
             player_names=[
@@ -262,10 +286,10 @@ if __name__ == "__main__":
         )
         tfe.set_config(config)
 
-    # set tfe protocol
+    # 设置 tfe 协议，目前有：ABY3、pond、securenn，
     tfe.set_protocol(globals()[args.protocol](fixedpoint_config=args.precision))
 
-    # set model owner and data owners
+    # 设置 模型所有者 和 数据所有者
     model_owner = ModelOwner("model-owner", args.model_name, args.data_name)
     data_owners = [
         DataOwner(
@@ -279,7 +303,7 @@ if __name__ == "__main__":
         ),
     ]
 
-    # run federated learning
+    # 运行联邦学习
     for e in range(args.epochs):
         for i in range(data_owners[0].iterations):
             federated_training(model_owner, data_owners)

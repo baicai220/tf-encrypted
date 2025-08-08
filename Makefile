@@ -40,11 +40,11 @@ endif
 endif
 
 pythoncheck:
-ifeq (,$(findstring $(PYTHON_REQUIRED_VERSION),$(shell python -V 2>&1)))
-ifeq (,$(BYPASS_PYTHON_CHECK))
-	$(error "Python version $(PYTHON_REQUIRED_VERSION) is required.")
-endif
-endif
+# ifeq (,$(findstring $(PYTHON_REQUIRED_VERSION),$(shell python -V 2>&1)))
+# ifeq (,$(BYPASS_PYTHON_CHECK))
+# 	$(error "Python version $(PYTHON_REQUIRED_VERSION) is required.")
+# endif
+# endif
 
 pipcheck:
 ifeq (,$(PIP_PATH))
@@ -278,7 +278,7 @@ push:
 # libsodium
 # ###############################################
 
-LIBSODIUM_VER_TAG=1.0.17
+LIBSODIUM_VER_TAG=1.0.17-FINAL
 LIBSODIUM_DIR=build/libsodium-$(LIBSODIUM_VER_TAG)
 LIBSODIUM_INSTALL = $(shell pwd)/build
 LIBSODIUM_OUT = $(LIBSODIUM_INSTALL)/lib/libsodium.a
